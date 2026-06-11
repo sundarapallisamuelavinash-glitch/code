@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E-Shop | Product Details</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .product-details-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      margin-top: 3rem;
+    }
+    .product-gallery img {
+      width: 100%;
+      border-radius: var(--border-radius-lg);
+      border: 1px solid var(--border-color);
+    }
+    .product-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .price-tag {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--primary-color);
+    }
+    @media (max-width: 768px) {
+      .product-details-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <div class="container">
+    <div id="loader" class="loader-container"><div class="loader"></div></div>
+    <div id="product-content" class="product-details-layout" style="display: none;">
+      <div class="product-gallery">
+        <img id="main-image" src="" alt="Product Image">
+      </div>
+      <div class="product-meta">
+        <div style="text-transform: uppercase; color: var(--text-color-secondary); letter-spacing: 0.1em;" id="p-category"></div>
+        <h1 id="p-title"></h1>
+        <div class="price-tag" id="p-price"></div>
+        <p id="p-description" style="color: var(--text-color-secondary); line-height: 1.8;"></p>
+        
+        <div style="padding: 1.5rem; background: var(--bg-color-secondary); border-radius: var(--border-radius);">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+            <span>Status:</span>
+            <span id="p-status" style="font-weight: 700;"></span>
+          </div>
+          <button id="add-to-cart-btn" class="btn btn-primary" style="width: 100%;">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="js/ui.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/components.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      UI.initTheme();
+      const urlParams = new URLSearchParams(window.location.search);
+      const productId = urlParams.get('id');
+
+      if (!productId) {
+        window.location.href = 'shop.html';
+        return;
+      }
+
+      try {
+        const res = await API.getProduct(productId);
+        const product = res.data;
+
+        document.getElementById('loader').style.display = 'none';
+        document.getElementById('product-content').style.display = 'grid';
+
+        document.getElementById('main-image').src = product.images.length > 0 ? product.images[0].url : 'https://via.placeholder.com/600';
+        document.getElementById('p-category').textContent = product.category;
+        document.getElementById('p-title').textContent = product.title;
+        document.getElementById('p-price').textContent = UI.formatPrice(product.price);
+        document.getElementById('p-description').textContent = product.description;
+        
+        const statusEl = document.getElementById('p-status');
+        if (product.stock > 0) {
+          statusEl.textContent = 'In Stock';
+          statusEl.style.color = 'var(--success-color)';
+        } else {
+          statusEl.textContent = 'Out of Stock';
+          statusEl.style.color = 'var(--danger-color)';
+          document.getElementById('add-to-cart-btn').disabled = true;
+        }
+
+        document.getElementById('add-to-cart-btn').addEventListener('click', () => {
+          Cart.addItem(product);
+        });
+
+      } catch (err) {
+        document.getElementById('loader').style.display = 'none';
+        UI.showToast(err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>

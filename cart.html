@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E-Shop | Shopping Cart</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .cart-layout {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 2rem;
+      margin-top: 2rem;
+    }
+    .cart-item {
+      display: grid;
+      grid-template-columns: 100px 1fr auto;
+      gap: 1.5rem;
+      align-items: center;
+      padding: 1.5rem;
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius);
+      margin-bottom: 1rem;
+      background: var(--card-bg);
+    }
+    .cart-item img {
+      border-radius: 8px;
+    }
+    .order-summary {
+      background: var(--card-bg);
+      padding: 1.5rem;
+      border-radius: var(--border-radius);
+      border: 1px solid var(--border-color);
+      height: fit-content;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+      color: var(--text-color-secondary);
+    }
+    .summary-total {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-color);
+      border-top: 1px solid var(--border-color);
+      padding-top: 1rem;
+      margin-top: 1rem;
+    }
+    @media (max-width: 768px) {
+      .cart-layout { grid-template-columns: 1fr; }
+      .cart-item { grid-template-columns: 1fr; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <div class="container">
+    <h1 style="margin: 2rem 0;">Shopping Cart</h1>
+    <div class="cart-layout" id="cart-container">
+      <div id="cart-items">
+        <!-- Items injected here -->
+      </div>
+      <div class="order-summary" id="order-summary" style="display: none;">
+        <h3>Order Summary</h3>
+        <div class="summary-row">
+          <span>Subtotal</span>
+          <span id="subtotal"></span>
+        </div>
+        <div class="summary-row">
+          <span>Tax (18%)</span>
+          <span id="tax"></span>
+        </div>
+        <div class="summary-row">
+          <span>Shipping</span>
+          <span id="shipping"></span>
+        </div>
+        <div class="summary-row summary-total">
+          <span>Total</span>
+          <span id="total"></span>
+        </div>
+        <a href="checkout.html" class="btn btn-primary" style="width: 100%; margin-top: 1.5rem;">Proceed to Checkout</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="js/ui.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/components.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      UI.initTheme();
+      const renderCart = () => {
+        const items = Cart.getItems();
+        const itemsContainer = document.getElementById('cart-items');
+        const summaryContainer = document.getElementById('order-summary');
+
+        if (items.length === 0) {
+          itemsContainer.innerHTML = '<p>Your cart is empty. <a href="shop.html">Go shopping</a></p>';
+          summaryContainer.style.display = 'none';
+          return;
+        }
+
+        itemsContainer.innerHTML = items.map(item => `
+          <div class="cart-item">
+            <img src="${item.image || 'https://via.placeholder.com/100'}" alt="${item.name}">
+            <div>
+              <h4><a href="product.html?id=${item.product}">${item.name}</a></h4>
+              <p style="color: var(--primary-color); font-weight: 700; margin-top: 0.5rem;">${UI.formatPrice(item.price)}</p>
+            </div>
+            <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+              <select class="form-control" style="width: 80px;" onchange="updateItemQty('${item.product}', this.value)">
+                ${[...Array(item.stock).keys()].map(x => `<option value="${x + 1}" ${x + 1 === item.qty ? 'selected' : ''}>${x + 1}</option>`).join('')}
+              </select>
+              <button class="btn btn-outline" style="color: var(--danger-color); border-color: var(--danger-color);" onclick="removeItem('${item.product}')">🗑️</button>
+            </div>
+          </div>
+        `).join('');
+
+        summaryContainer.style.display = 'block';
+        const totals = Cart.getTotals();
+        document.getElementById('subtotal').textContent = UI.formatPrice(totals.subtotal);
+        document.getElementById('tax').textContent = UI.formatPrice(totals.taxAmount);
+        document.getElementById('shipping').textContent = totals.shippingAmount === 0 ? 'Free' : UI.formatPrice(totals.shippingAmount);
+        document.getElementById('total').textContent = UI.formatPrice(totals.totalAmount);
+      };
+
+      window.updateItemQty = (id, qty) => {
+        Cart.updateQty(id, parseInt(qty));
+        renderCart();
+      };
+
+      window.removeItem = (id) => {
+        Cart.removeItem(id);
+        renderCart();
+      };
+
+      renderCart();
+    });
+  </script>
+</body>
+</html>

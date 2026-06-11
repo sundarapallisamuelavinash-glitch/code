@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E-Shop | Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .dashboard-layout {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      gap: 2rem;
+      margin-top: 2rem;
+    }
+    .sidebar-menu {
+      background: var(--card-bg);
+      border-radius: var(--border-radius);
+      border: 1px solid var(--border-color);
+      overflow: hidden;
+    }
+    .sidebar-menu a {
+      display: block;
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-color);
+    }
+    .sidebar-menu a:hover {
+      background: var(--bg-color-secondary);
+      color: var(--primary-color);
+    }
+    .sidebar-menu a:last-child {
+      border-bottom: none;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+    th, td {
+      padding: 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+    th {
+      background: var(--bg-color-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <div class="container">
+    <h1 style="margin: 2rem 0;">My Account</h1>
+    <div class="dashboard-layout">
+      <aside>
+        <div class="sidebar-menu">
+          <a href="#" class="active">My Orders</a>
+          <a href="#" id="admin-link" style="display: none;">Admin Dashboard</a>
+        </div>
+      </aside>
+
+      <main>
+        <div style="background: var(--card-bg); padding: 2rem; border-radius: var(--border-radius); border: 1px solid var(--border-color);">
+          <h2>Order History</h2>
+          <div id="loader" class="loader-container"><div class="loader"></div></div>
+          <div style="overflow-x: auto;">
+            <table id="orders-table" style="display: none;">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Date</th>
+                  <th>Total</th>
+                  <th>Paid</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="orders-body">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="js/ui.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/components.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      UI.initTheme();
+      if (!localStorage.getItem('token')) {
+        window.location.href = 'login.html';
+        return;
+      }
+
+      const user = JSON.parse(localStorage.getItem('user'));
+      if (user && user.role === 'admin') {
+        const adminLink = document.getElementById('admin-link');
+        adminLink.style.display = 'block';
+        adminLink.href = 'admin.html';
+      }
+
+      try {
+        const res = await API.request('/orders/myorders');
+        document.getElementById('loader').style.display = 'none';
+        
+        if (res.data.length === 0) {
+          document.getElementById('orders-table').style.display = 'table';
+          document.getElementById('orders-body').innerHTML = '<tr><td colspan="5" style="text-align: center;">No orders found</td></tr>';
+          return;
+        }
+
+        const tbody = document.getElementById('orders-body');
+        tbody.innerHTML = res.data.map(order => `
+          <tr>
+            <td>${order._id.substring(0, 10)}...</td>
+            <td>${new Date(order.createdAt).toLocaleDateString()}</td>
+            <td>${UI.formatPrice(order.totalAmount)}</td>
+            <td>${order.paymentInfo.status === 'Completed' ? '✅' : '❌'}</td>
+            <td>${order.orderStatus}</td>
+          </tr>
+        `).join('');
+        document.getElementById('orders-table').style.display = 'table';
+      } catch (err) {
+        document.getElementById('loader').style.display = 'none';
+        UI.showToast(err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>

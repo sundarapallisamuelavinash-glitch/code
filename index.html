@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E-Shop | Home</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <section class="hero" style="background-color: var(--bg-color-secondary); padding: 5rem 0; text-align: center;">
+    <div class="container">
+      <h1>Welcome to the Premium E-Shop</h1>
+      <p style="font-size: 1.25rem; color: var(--text-color-secondary); margin-bottom: 2rem;">Discover the best products with incredible prices.</p>
+      <a href="shop.html" class="btn btn-primary">Shop Now</a>
+    </div>
+  </section>
+
+  <section class="featured-products" style="padding: 4rem 0;">
+    <div class="container">
+      <h2 style="text-align: center; margin-bottom: 3rem;">Featured Products</h2>
+      <div id="products-grid" class="grid grid-cols-4">
+        <!-- Products injected via JS -->
+      </div>
+      <div id="loader" class="loader-container"><div class="loader"></div></div>
+    </div>
+  </section>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="js/ui.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/components.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      UI.initTheme();
+      try {
+        const res = await API.getProducts('?limit=4');
+        const grid = document.getElementById('products-grid');
+        document.getElementById('loader').style.display = 'none';
+        
+        if (res.data.length === 0) {
+          grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">No products found. Please seed the database.</p>';
+          return;
+        }
+
+        res.data.forEach(product => {
+          const image = product.images.length > 0 ? product.images[0].url : 'https://via.placeholder.com/250';
+          grid.innerHTML += `
+            <div class="product-card">
+              <a href="product.html?id=${product._id}">
+                <img src="${image}" alt="${product.title}" class="product-image">
+              </a>
+              <div class="product-info">
+                <div class="product-category">${product.category}</div>
+                <h3 class="product-title"><a href="product.html?id=${product._id}">${product.title}</a></h3>
+                <div class="product-price">${UI.formatPrice(product.price)}</div>
+              </div>
+            </div>
+          `;
+        });
+      } catch (err) {
+        document.getElementById('loader').style.display = 'none';
+        UI.showToast(err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E-Shop | Catalog</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .shop-layout {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      gap: 2rem;
+      margin-top: 2rem;
+    }
+    .filters {
+      background: var(--card-bg);
+      padding: 1.5rem;
+      border-radius: var(--border-radius);
+      border: 1px solid var(--border-color);
+    }
+    @media (max-width: 768px) {
+      .shop-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <div class="container">
+    <div class="shop-layout">
+      <aside class="filters">
+        <h3>Filters</h3>
+        <div class="form-group">
+          <label class="form-label">Search</label>
+          <input type="text" id="search-input" class="form-control" placeholder="Search products...">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select id="category-select" class="form-control">
+            <option value="">All Categories</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Clothing">Clothing</option>
+            <option value="Books">Books</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sort By</label>
+          <select id="sort-select" class="form-control">
+            <option value="-createdAt">Newest</option>
+            <option value="price">Price: Low to High</option>
+            <option value="-price">Price: High to Low</option>
+          </select>
+        </div>
+        <button id="apply-filters" class="btn btn-primary" style="width: 100%;">Apply Filters</button>
+      </aside>
+
+      <main>
+        <div id="loader" class="loader-container"><div class="loader"></div></div>
+        <div id="products-grid" class="grid grid-cols-3">
+          <!-- Products injected here -->
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="js/ui.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/components.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      UI.initTheme();
+      const grid = document.getElementById('products-grid');
+      const loader = document.getElementById('loader');
+
+      const fetchProducts = async (query = '') => {
+        loader.style.display = 'flex';
+        grid.innerHTML = '';
+        try {
+          const res = await API.getProducts(`?${query}`);
+          loader.style.display = 'none';
+
+          if (res.data.length === 0) {
+            grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">No products found.</p>';
+            return;
+          }
+
+          res.data.forEach(product => {
+            const image = product.images.length > 0 ? product.images[0].url : 'https://via.placeholder.com/250';
+            grid.innerHTML += `
+              <div class="product-card">
+                <a href="product.html?id=${product._id}">
+                  <img src="${image}" alt="${product.title}" class="product-image">
+                </a>
+                <div class="product-info">
+                  <div class="product-category">${product.category}</div>
+                  <h3 class="product-title"><a href="product.html?id=${product._id}">${product.title}</a></h3>
+                  <div class="product-price">${UI.formatPrice(product.price)}</div>
+                </div>
+              </div>
+            `;
+          });
+        } catch (err) {
+          loader.style.display = 'none';
+          UI.showToast(err.message, 'error');
+        }
+      };
+
+      // Initial fetch
+      fetchProducts();
+
+      // Filters
+      document.getElementById('apply-filters').addEventListener('click', () => {
+        const keyword = document.getElementById('search-input').value;
+        const category = document.getElementById('category-select').value;
+        const sort = document.getElementById('sort-select').value;
+
+        const queryParts = [];
+        if (keyword) queryParts.push(`keyword=${keyword}`);
+        if (category) queryParts.push(`category=${category}`);
+        if (sort) queryParts.push(`sort=${sort}`);
+
+        fetchProducts(queryParts.join('&'));
+      });
+    });
+  </script>
+</body>
+</html>

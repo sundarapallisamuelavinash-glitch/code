@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E-Shop | Admin Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .admin-layout {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      gap: 2rem;
+      margin-top: 2rem;
+    }
+    .sidebar-menu {
+      background: var(--card-bg);
+      border-radius: var(--border-radius);
+      border: 1px solid var(--border-color);
+      overflow: hidden;
+    }
+    .sidebar-menu a {
+      display: block;
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-color);
+    }
+    .sidebar-menu a:hover, .sidebar-menu a.active {
+      background: var(--bg-color-secondary);
+      color: var(--primary-color);
+    }
+    .stat-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: var(--card-bg);
+      padding: 1.5rem;
+      border-radius: var(--border-radius);
+      border: 1px solid var(--border-color);
+      text-align: center;
+    }
+    .stat-card h3 { color: var(--text-color-secondary); font-size: 1rem; margin-bottom: 0.5rem; }
+    .stat-card .value { font-size: 2rem; font-weight: 700; color: var(--primary-color); }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+    th { background: var(--bg-color-secondary); }
+    
+    .modal {
+      display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.5); backdrop-filter: blur(5px);
+    }
+    .modal-content {
+      background-color: var(--bg-color); margin: 5% auto; padding: 2rem; border-radius: var(--border-radius-lg);
+      width: 90%; max-width: 600px;
+    }
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <div class="container">
+    <h1 style="margin: 2rem 0;">Admin Dashboard</h1>
+    <div class="admin-layout">
+      <aside>
+        <div class="sidebar-menu">
+          <a href="#" class="active" id="nav-dashboard">Dashboard</a>
+          <a href="#" id="nav-products">Manage Products</a>
+          <a href="#" id="nav-orders">Manage Orders</a>
+        </div>
+      </aside>
+
+      <main>
+        <div id="section-dashboard">
+          <div class="stat-cards">
+            <div class="stat-card">
+              <h3>Total Sales</h3>
+              <div class="value" id="stat-sales">$0</div>
+            </div>
+            <div class="stat-card">
+              <h3>Total Orders</h3>
+              <div class="value" id="stat-orders">0</div>
+            </div>
+            <div class="stat-card">
+              <h3>Total Products</h3>
+              <div class="value" id="stat-products">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="section-products" style="display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h2>Products</h2>
+            <button class="btn btn-primary" onclick="openModal('product-modal')">Add Product</button>
+          </div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>
+              <tbody id="products-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="section-orders" style="display: none;">
+          <h2>Orders</h2>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead><tr><th>ID</th><th>User</th><th>Total</th><th>Status</th></tr></thead>
+              <tbody id="orders-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add Product Modal -->
+  <div id="product-modal" class="modal">
+    <div class="modal-content">
+      <h2 style="margin-bottom: 1.5rem;">Add Product</h2>
+      <form id="add-product-form">
+        <div class="form-group"><label class="form-label">Title</label><input type="text" id="p-title" class="form-control" required></div>
+        <div class="form-group"><label class="form-label">Price</label><input type="number" id="p-price" class="form-control" required></div>
+        <div class="form-group"><label class="form-label">Category</label>
+          <select id="p-category" class="form-control">
+            <option value="Electronics">Electronics</option>
+            <option value="Clothing">Clothing</option>
+            <option value="Books">Books</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Stock</label><input type="number" id="p-stock" class="form-control" required></div>
+        <div class="form-group"><label class="form-label">Description</label><textarea id="p-description" class="form-control" rows="3" required></textarea></div>
+        <div style="display: flex; justify-content: space-between;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('product-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="js/ui.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/components.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      UI.initTheme();
+      const user = JSON.parse(localStorage.getItem('user'));
+      if (!localStorage.getItem('token') || user?.role !== 'admin') {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      // Navigation logic
+      const sections = ['dashboard', 'products', 'orders'];
+      sections.forEach(sec => {
+        document.getElementById(`nav-${sec}`).addEventListener('click', (e) => {
+          e.preventDefault();
+          sections.forEach(s => {
+            document.getElementById(`section-${s}`).style.display = 'none';
+            document.getElementById(`nav-${s}`).classList.remove('active');
+          });
+          document.getElementById(`section-${sec}`).style.display = 'block';
+          e.target.classList.add('active');
+        });
+      });
+
+      // Load Data
+      const loadData = async () => {
+        try {
+          const [productsRes, ordersRes] = await Promise.all([
+            API.getProducts(''),
+            API.request('/orders')
+          ]);
+
+          // Stats
+          document.getElementById('stat-products').textContent = productsRes.total;
+          document.getElementById('stat-orders').textContent = ordersRes.data.length;
+          const totalSales = ordersRes.data.reduce((acc, curr) => acc + curr.totalAmount, 0);
+          document.getElementById('stat-sales').textContent = UI.formatPrice(totalSales);
+
+          // Render Products
+          const pTbody = document.getElementById('products-tbody');
+          pTbody.innerHTML = productsRes.data.map(p => `
+            <tr>
+              <td>${p._id.substring(0,8)}...</td>
+              <td>${p.title}</td>
+              <td>${UI.formatPrice(p.price)}</td>
+              <td>${p.stock}</td>
+              <td>
+                <button class="btn btn-outline" style="padding: 0.25rem 0.5rem;" onclick="deleteProduct('${p._id}')">Delete</button>
+              </td>
+            </tr>
+          `).join('');
+
+          // Render Orders
+          const oTbody = document.getElementById('orders-tbody');
+          oTbody.innerHTML = ordersRes.data.map(o => `
+            <tr>
+              <td>${o._id.substring(0,8)}...</td>
+              <td>${o.user.name}</td>
+              <td>${UI.formatPrice(o.totalAmount)}</td>
+              <td>${o.orderStatus}</td>
+            </tr>
+          `).join('');
+
+        } catch (err) {
+          UI.showToast(err.message, 'error');
+        }
+      };
+
+      loadData();
+
+      // Modal functions
+      window.openModal = (id) => document.getElementById(id).style.display = 'block';
+      window.closeModal = (id) => document.getElementById(id).style.display = 'none';
+
+      // Delete product
+      window.deleteProduct = async (id) => {
+        if(confirm('Are you sure?')) {
+          try {
+            await API.request(`/products/${id}`, { method: 'DELETE' });
+            UI.showToast('Product deleted', 'success');
+            loadData();
+          } catch(err) { UI.showToast(err.message, 'error'); }
+        }
+      };
+
+      // Add product
+      document.getElementById('add-product-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {
+          title: document.getElementById('p-title').value,
+          price: document.getElementById('p-price').value,
+          category: document.getElementById('p-category').value,
+          stock: document.getElementById('p-stock').value,
+          description: document.getElementById('p-description').value,
+        };
+        try {
+          await API.request('/products', { method: 'POST', body: JSON.stringify(data) });
+          UI.showToast('Product added', 'success');
+          closeModal('product-modal');
+          loadData();
+        } catch(err) { UI.showToast(err.message, 'error'); }
+      });
+    });
+  </script>
+</body>
+</html>
